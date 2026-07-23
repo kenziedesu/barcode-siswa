@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Barcode Siswa — Nilai &amp; Poin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  :root{
+    --navy:#152238;
+    --navy-2:#1f3357;
+    --gold:#c9a227;
+    --cream:#f6f2e9;
+    --paper:#ffffff;
+    --ink:#1c1c1c;
+    --ink-soft:#5b5f6b;
+    --good:#3f7a5d;
+    --good-bg:#e7f1ec;
+    --warn:#c98a2c;
+    --warn-bg:#faf0dc;
+    --danger:#a63a32;
+    --danger-bg:#f7e6e3;
+    --line:#e2ddd0;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--cream);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:520px;margin:0 auto;min-height:100vh;background:var(--cream);display:flex;flex-direction:column;}
+
+  /* Header ribbon */
+  header.top{
+    background:linear-gradient(160deg,var(--navy),var(--navy-2));
+    color:#fff;
+    padding:22px 20px 18px;
+    position:relative;
+    border-bottom:3px solid var(--gold);
+  }
+  header.top .eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 4px;
+  }
+  header.top h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:22px;
+    margin:0;
+    letter-spacing:.01em;
+  }
+  .gear-btn{
+    position:absolute;top:18px;right:16px;
+    width:34px;height:34px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.08);
+    color:#fff;font-size:16px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .gear-btn:hover{background:rgba(255,255,255,.18);}
+
+  /* Tabs */
+  nav.tabs{
+    display:flex;background:var(--paper);
+    border-bottom:1px solid var(--line);
+    position:sticky;top:0;z-index:5;
+  }
+  nav.tabs button{
+    flex:1;padding:13px 6px;background:none;border:none;
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;
+    color:var(--ink-soft);cursor:pointer;border-bottom:3px solid transparent;
+  }
+  nav.tabs button.active{color:var(--navy);border-bottom-color:var(--gold);}
+
+  main{flex:1;padding:20px 18px 40px;}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+
+  .card{
+    background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px;margin-bottom:16px;
+  }
+  .card h2{
+    font-family:'Fraunces',serif;font-size:17px;font-weight:600;margin:0 0 4px;color:var(--navy);
+  }
+  .card p.desc{margin:0 0 16px;color:var(--ink-soft);font-size:13.5px;line-height:1.5;}
+
+  label{display:block;font-size:12.5px;font-weight:600;color:var(--ink-soft);margin:0 0 6px;}
+  input[type=text],input[type=password],input[type=number],input[type=url]{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+    font-size:14.5px;font-family:'Inter',sans-serif;margin-bottom:14px;background:#fdfcfa;
+  }
+  input:focus{outline:2px solid var(--navy-2);outline-offset:1px;}
+  textarea{
+    width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;
+    font-size:14px;font-family:'Inter',sans-serif;margin-bottom:14px;min-height:64px;resize:vertical;background:#fdfcfa;
+  }
+
+  button.primary{
+    width:100%;padding:13px;border:none;border-radius:9px;background:var(--navy);color:#fff;
+    font-weight:600;font-size:14.5px;cursor:pointer;font-family:'Inter',sans-serif;
+  }
+  button.primary:hover{background:var(--navy-2);}
+  button.primary:disabled{opacity:.5;cursor:not-allowed;}
+  button.secondary{
+    width:100%;padding:12px;border:1px solid var(--navy);border-radius:9px;background:none;color:var(--navy);
+    font-weight:600;font-size:14px;cursor:pointer;margin-top:8px;font-family:'Inter',sans-serif;
+  }
+  button.ghost{
+    background:none;border:none;color:var(--ink-soft);font-size:13px;text-decoration:underline;
+    cursor:pointer;padding:6px 0;font-family:'Inter',sans-serif;
+  }
+
+  #reader{width:100%;border-radius:12px;overflow:hidden;margin-bottom:12px;background:#000;}
+
+  .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;margin-bottom:14px;line-height:1.45;}
+  .msg.error{background:var(--danger-bg);color:var(--danger);}
+  .msg.ok{background:var(--good-bg);color:var(--good);}
+  .msg.info{background:#eef1f6;color:var(--navy-2);}
+
+  /* Student ID card */
+  .id-card{
+    border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);
+    background:var(--paper);margin-bottom:16px;
+  }
+  .id-card .strip{
+    background:linear-gradient(120deg,var(--navy),var(--navy-2));
+    color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:flex-start;
+  }
+  .id-card .strip .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:var(--gold);letter-spacing:.1em;text-transform:uppercase;margin:0 0 3px;}
+  .id-card .strip h3{font-family:'Fraunces',serif;font-size:19px;margin:0;font-weight:600;}
+  .id-card .strip .kelas{font-size:13px;color:#cfd6e3;margin-top:2px;}
+  .id-card .strip .nis{font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#cfd6e3;text-align:right;}
+
+  .poin-row{display:flex;align-items:center;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line);}
+  .poin-gauge{width:64px;height:64px;flex-shrink:0;position:relative;}
+  .poin-gauge svg{width:100%;height:100%;transform:rotate(-90deg);}
+  .poin-gauge .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;}
+  .poin-info .label{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft);font-weight:600;}
+  .poin-info .kategori{font-family:'Fraunces',serif;font-size:16px;font-weight:600;margin-top:2px;}
+
+  table.nilai{width:100%;border-collapse:collapse;}
+  table.nilai td{padding:11px 18px;font-size:14px;border-bottom:1px solid var(--line);}
+  table.nilai tr:last-child td{border-bottom:none;}
+  table.nilai td.mapel{color:var(--ink-soft);}
+  table.nilai td.angka{text-align:right;font-family:'IBM Plex Mono',monospace;font-weight:600;}
+  .no-nilai{padding:16px 18px;font-size:13px;color:var(--ink-soft);}
+
+  /* QR management */
+  .qr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .qr-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;}
+  .qr-item .qrbox{display:flex;justify-content:center;margin-bottom:6px;}
+  .qr-item .nama{font-weight:600;font-size:12.5px;}
+  .qr-item .nis{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);}
+
+  @media print{
+    header.top,nav.tabs,.no-print{display:none !important;}
+    body{background:#fff;}
+    .qr-grid{grid-template-columns:repeat(3,1fr);}
+  }
+
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(21,34,56,.55);display:flex;align-items:center;justify-content:center;
+    z-index:50;padding:20px;
+  }
+  .modal{background:#fff;border-radius:var(--radius);padding:22px;max-width:420px;width:100%;}
+  .modal h3{font-family:'Fraunces',serif;margin:0 0 10px;color:var(--navy);}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <p class="eyebrow">Sistem Sekolah</p>
+    <h1>Barcode Nilai &amp; Poin Siswa</h1>
+    <button class="gear-btn no-print" id="btnSettings" title="Pengaturan">⚙</button>
+  </header>
+
+  <nav class="tabs">
+    <button data-tab="siswa" class="active">Siswa</button>
+    <button data-tab="guru">Guru</button>
+    <button data-tab="kelola">Kelola Barcode</button>
+  </nav>
+
+  <main>
+
+    <!-- ================= TAB SISWA ================= -->
+    <section class="panel active" id="panel-siswa">
+      <div class="card">
+        <h2>Cek Nilai &amp; Poin Saya</h2>
+        <p class="desc">Pindai barcode kartu pelajarmu, atau masukkan NIS secara manual.</p>
+
+        <div id="siswaScanArea"></div>
+        <button class="primary" id="btnScanSiswa">📷 Pindai Barcode Saya</button>
+
+        <div style="margin-top:14px;">
+          <label for="nisSiswaManual">Atau masukkan NIS manual</label>
+          <input type="text" id="nisSiswaManual" placeholder="Contoh: 24010015" inputmode="numeric">
+          <button class="secondary" id="btnLihatManual">Lihat Data</button>
+        </div>
+
+        <div id="siswaMsg"></div>
+      </div>
+
+      <div id="siswaHasil"></div>
+    </section>
+
+    <!-- ================= TAB GURU ================= -->
+    <section class="panel" id="panel-guru">
+      <div class="card" id="guruPinCard">
+        <h2>Verifikasi PIN Guru</h2>
+        <p class="desc">Pengurangan poin hanya bisa dilakukan dari HP guru dengan PIN yang benar.</p>
+        <label for="guruPinInput">PIN Guru</label>
+        <input type="password" id="guruPinInput" inputmode="numeric" placeholder="Masukkan PIN">
+        <button class="primary" id="btnSimpanPin">Masuk</button>
+        <div id="guruPinMsg"></div>
+      </div>
+
+      <div class="card hidden" id="guruScanCard">
+        <h2>Pindai Barcode Siswa</h2>
+        <p class="desc">Arahkan kamera ke barcode siswa untuk mengurangi poin pelanggaran.</p>
+        <div id="guruScanArea"></div>
+        <button class="primary" id="btnScanGuru">📷 Pindai Barcode Siswa</button>
+
+        <div style="margin-top:14px;">
+          <label for="nisGuruManual">Atau masukkan NIS manual</label>
+          <input type="text" id="nisGuruManual" placeholder="Contoh: 24010015" inputmode="numeric">
+          <button class="secondary" id="btnCariGuru">Cari Siswa</button>
+        </div>
+        <button class="ghost" id="btnGantiPin">Ganti PIN / keluar</button>
+        <div id="guruMsg"></div>
+      </div>
+
+      <div id="guruHasil"></div>
+    </section>
+
+    <!-- ================= TAB KELOLA BARCODE ================= -->
+    <section class="panel" id="panel-kelola">
+      <div class="card">
+        <h2>Ambil Daftar Siswa dari Spreadsheet</h2>
+        <p class="desc">Menarik semua NIS &amp; nama dari tab "Siswa" di Google Sheets untuk dibuatkan barcode.</p>
+        <button class="primary" id="btnAmbilSiswa">Ambil Daftar Siswa</button>
+        <div id="kelolaMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>Atau Buat 1 Barcode Manual</h2>
+        <label for="nisManualBuat">NIS</label>
+        <input type="text" id="nisManualBuat" placeholder="Contoh: 24010015">
+        <label for="namaManualBuat">Nama (untuk label saja)</label>
+        <input type="text" id="namaManualBuat" placeholder="Contoh: Siti Aminah">
+        <button class="secondary" id="btnBuatSatu">Buat Barcode</button>
+      </div>
+
+      <div class="card hidden" id="kelolaPrintCard">
+        <h2>Barcode Siswa</h2>
+        <p class="desc">Gunting per kartu, atau cetak langsung dari tombol di bawah.</p>
+        <div class="qr-grid" id="qrGrid"></div>
+        <button class="secondary no-print" id="btnPrint" style="margin-top:14px;">🖨️ Cetak Semua</button>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Modal Setup Apps Script URL -->
+<div class="modal-bg hidden" id="settingsModal">
+  <div class="modal">
+    <h3>Pengaturan Koneksi Spreadsheet</h3>
+    <p class="desc" style="margin-bottom:14px;color:var(--ink-soft);font-size:13.5px;">
+      Tempel URL Web App dari Apps Script yang sudah kamu deploy. Pengaturan ini tersimpan
+      dan dipakai bersama oleh semua yang membuka aplikasi ini.
+    </p>
+    <label for="scriptUrlInput">Web App URL (Apps Script)</label>
+    <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+    <button class="primary" id="btnSimpanUrl">Simpan</button>
+    <button class="ghost" id="btnTutupModal">Tutup</button>
+    <div id="settingsMsg"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  let CONFIG = { scriptUrl: "" };
+  let scannerSiswa = null, scannerGuru = null;
+  let guruPin = "";
+  let currentGuruStudent = null;
+
+  // ---------- Storage helpers ----------
+  async function loadConfig(){
+  try{
+    const data = localStorage.getItem("config");
+    if(data){
+      CONFIG = JSON.parse(data);
+    }
+  }catch(e){
+    // belum ada config
+  }
+
+  if(!CONFIG.scriptUrl){
+    openSettings();
+  }
+}
+  async function saveConfig(){
+  try{
+    localStorage.setItem("config", JSON.stringify(CONFIG));
+    return true;
+  }catch(e){
+    return false;
+  }
+}
+  async function loadPin(){
+  try{
+    guruPin = localStorage.getItem("teacher_pin") || "";
+  }catch(e){}
+}
+  async function savePin(pin){
+    try{ await window.storage.set("teacher_pin", pin); }catch(e){}
+  }
+  async function clearPin(){
+    try{ localStorage.removeItem("teacher_pin"); }catch(e){}
+  }
+
+  // ---------- API helpers ----------
+  async function apiGet(params){
+    if(!CONFIG.scriptUrl) throw new Error("Web App URL belum diatur. Buka menu ⚙ dahulu.");
+    const url = CONFIG.scriptUrl + (CONFIG.scriptUrl.includes('?') ? '&' : '?') + new URLSearchParams(params).toString();
+    const res = await fetch(url);
+    if(!res.ok) throw new Error("Gagal menghubungi spreadsheet (status " + res.status + ")");
+    return res.json();
+  }
+  async function apiPost(body){
+    if(!CONFIG.scriptUrl) throw new Error("Web App URL belum diatur. Buka menu ⚙ dahulu.");
+    const res = await fetch(CONFIG.scriptUrl, {
+      method: "POST",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(body)
+    });
+    if(!res.ok) throw new Error("Gagal menghubungi spreadsheet (status " + res.status + ")");
+    return res.json();
+  }
+
+  // ---------- UI: tabs ----------
+  document.querySelectorAll('nav.tabs button').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+      stopAllScanners();
+    });
+  });
+
+  // ---------- Settings modal ----------
+  function openSettings(){
+    document.getElementById('scriptUrlInput').value = CONFIG.scriptUrl || "";
+    document.getElementById('settingsModal').classList.remove('hidden');
+  }
+  document.getElementById('btnSettings').addEventListener('click', openSettings);
+  document.getElementById('btnTutupModal').addEventListener('click', ()=>{
+    document.getElementById('settingsModal').classList.add('hidden');
+  });
+  document.getElementById('btnSimpanUrl').addEventListener('click', async ()=>{
+    const val = document.getElementById('scriptUrlInput').value.trim();
+    const msgEl = document.getElementById('settingsMsg');
+    if(!val.startsWith('https://script.google.com/')){
+      msgEl.innerHTML = '<div class="msg error">URL sepertinya bukan URL Web App Apps Script yang valid.</div>';
+      return;
+    }
+    CONFIG.scriptUrl = val;
+    const ok = await saveConfig();
+    msgEl.innerHTML = ok
+      ? '<div class="msg ok">Tersimpan. Aplikasi siap digunakan.</div>'
+      : '<div class="msg error">Gagal menyimpan pengaturan, coba lagi.</div>';
+  });
+
+  // ---------- Kategori poin ----------
+  function kategoriPoin(poin){
+    if(poin <= 25) return { label:"Baik", color:"var(--good)", bg:"var(--good-bg)" };
+    if(poin <= 50) return { label:"Perlu Perhatian", color:"var(--warn)", bg:"var(--warn-bg)" };
+    if(poin <= 75) return { label:"Siaga", color:"var(--warn)", bg:"var(--warn-bg)" };
+    return { label:"Kritis", color:"var(--danger)", bg:"var(--danger-bg)" };
+  }
+
+  function gaugeSVG(poin){
+    const max = 100;
+    const pct = Math.min(poin, max) / max;
+    const r = 26, c = 2*Math.PI*r;
+    const dash = c * pct, gap = c - dash;
+    const kat = kategoriPoin(poin);
+    return `<div class="poin-gauge">
+      <svg viewBox="0 0 64 64">
+        <circle cx="32" cy="32" r="${r}" fill="none" stroke="#e6e1d4" stroke-width="7"/>
+        <circle cx="32" cy="32" r="${r}" fill="none" stroke="${kat.color}" stroke-width="7"
+          stroke-dasharray="${dash} ${gap}" stroke-linecap="round"/>
+      </svg>
+      <div class="num">${poin}</div>
+    </div>`;
+  }
+
+  function renderKartuSiswa(data){
+    const kat = kategoriPoin(data.poin);
+    let nilaiRows = '<div class="no-nilai">Belum ada data nilai untuk siswa ini.</div>';
+    if(data.nilai && data.nilai.length){
+      nilaiRows = '<table class="nilai">' + data.nilai.map(n=>
+        `<tr><td class="mapel">${escapeHtml(n.mapel)}</td><td class="angka">${escapeHtml(String(n.nilai))}</td></tr>`
+      ).join('') + '</table>';
+    }
+    return `
+    <div class="id-card">
+      <div class="strip">
+        <div>
+          <p class="eyebrow">Kartu Data Siswa</p>
+          <h3>${escapeHtml(data.nama)}</h3>
+          <div class="kelas">Kelas ${escapeHtml(String(data.kelas))}</div>
+        </div>
+        <div class="nis">NIS<br>${escapeHtml(String(data.nis))}</div>
+      </div>
+      <div class="poin-row">
+        ${gaugeSVG(data.poin)}
+        <div class="poin-info">
+          <div class="label">Poin Pelanggaran</div>
+          <div class="kategori" style="color:${kat.color}">${kat.label}</div>
+        </div>
+      </div>
+      ${nilaiRows}
+    </div>`;
+  }
+
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  }
+
+  // ---------- Scanner helpers ----------
+  function stopAllScanners(){
+    [scannerSiswa, scannerGuru].forEach(s=>{
+      if(s){ s.stop().catch(()=>{}); }
+    });
+  }
+
+  async function startScanner(containerId, onDecoded, msgElId){
+    const msgEl = document.getElementById(msgElId);
+    msgEl.innerHTML = '';
+    const container = document.getElementById(containerId);
+    container.innerHTML = '<div id="'+containerId+'-reader"></div>';
+    try{
+      const instance = new Html5Qrcode(containerId+'-reader');
+      await instance.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: 220 },
+        (decodedText)=>{
+          instance.stop().then(()=>{ container.innerHTML=''; }).catch(()=>{});
+          onDecoded(decodedText.trim());
+        },
+        ()=>{ /* frame tanpa QR, abaikan */ }
+      );
+      return instance;
+    }catch(err){
+      msgEl.innerHTML = '<div class="msg error">Kamera tidak bisa diakses di tampilan ini (kemungkinan dibatasi oleh browser/iframe). Gunakan input NIS manual di bawah, atau buka file HTML ini langsung di browser HP.</div>';
+      container.innerHTML = '';
+      return null;
+    }
+  }
+
+  // ---------- TAB SISWA ----------
+  document.getElementById('btnScanSiswa').addEventListener('click', async ()=>{
+    scannerSiswa = await startScanner('siswaScanArea', async (nis)=>{
+      await tampilkanDataSiswa(nis);
+    }, 'siswaMsg');
+  });
+  document.getElementById('btnLihatManual').addEventListener('click', async ()=>{
+    const nis = document.getElementById('nisSiswaManual').value.trim();
+    if(!nis){ return; }
+    await tampilkanDataSiswa(nis);
+  });
+  async function tampilkanDataSiswa(nis){
+    const msgEl = document.getElementById('siswaMsg');
+    const hasilEl = document.getElementById('siswaHasil');
+    msgEl.innerHTML = '<div class="msg info">Mengambil data…</div>';
+    hasilEl.innerHTML = '';
+    try{
+      const data = await apiGet({ action:'getData', nis });
+      if(data.error){
+        msgEl.innerHTML = '<div class="msg error">'+escapeHtml(data.error)+'</div>';
+        return;
+      }
+      msgEl.innerHTML = '';
+      hasilEl.innerHTML = renderKartuSiswa(data);
+    }catch(err){
+      msgEl.innerHTML = '<div class="msg error">'+escapeHtml(err.message)+'</div>';
+    }
+  }
+
+  // ---------- TAB GURU ----------
+  document.getElementById('btnSimpanPin').addEventListener('click', async ()=>{
+    const pin = document.getElementById('guruPinInput').value.trim();
+    const msgEl = document.getElementById('guruPinMsg');
+    if(!pin){ msgEl.innerHTML = '<div class="msg error">PIN tidak boleh kosong.</div>'; return; }
+    guruPin = pin;
+    await savePin(pin);
+    document.getElementById('guruPinCard').classList.add('hidden');
+    document.getElementById('guruScanCard').classList.remove('hidden');
+  });
+  document.getElementById('btnGantiPin').addEventListener('click', async ()=>{
+    guruPin = "";
+    await clearPin();
+    document.getElementById('guruScanCard').classList.add('hidden');
+    document.getElementById('guruPinCard').classList.remove('hidden');
+    document.getElementById('guruHasil').innerHTML = '';
+    document.getElementById('guruPinInput').value = '';
+  });
+  document.getElementById('btnScanGuru').addEventListener('click', async ()=>{
+    scannerGuru = await startScanner('guruScanArea', async (nis)=>{
+      await cariSiswaGuru(nis);
+    }, 'guruMsg');
+  });
+  document.getElementById('btnCariGuru').addEventListener('click', async ()=>{
+    const nis = document.getElementById('nisGuruManual').value.trim();
+    if(!nis) return;
+    await cariSiswaGuru(nis);
+  });
+
+  async function cariSiswaGuru(nis){
+    const msgEl = document.getElementById('guruMsg');
+    const hasilEl = document.getElementById('guruHasil');
+    msgEl.innerHTML = '<div class="msg info">Mencari siswa…</div>';
+    hasilEl.innerHTML = '';
+    try{
+      const data = await apiGet({ action:'getData', nis });
+      if(data.error){
+        msgEl.innerHTML = '<div class="msg error">'+escapeHtml(data.error)+'</div>';
+        return;
+      }
+      msgEl.innerHTML = '';
+      currentGuruStudent = data;
+      hasilEl.innerHTML = renderKartuSiswa(data) + `
+        <div class="card">
+          <h2>Kurangi Poin Pelanggaran</h2>
+          <label for="jumlahKurang">Jumlah poin dikurangi</label>
+          <input type="number" id="jumlahKurang" min="1" placeholder="Contoh: 5">
+          <label for="keteranganKurang">Keterangan (mis. sudah menjalani konseling)</label>
+          <textarea id="keteranganKurang" placeholder="Alasan pengurangan poin…"></textarea>
+          <button class="primary" id="btnKurangiPoin">Kurangi Poin</button>
+          <div id="kurangiMsg"></div>
+        </div>`;
+      document.getElementById('btnKurangiPoin').addEventListener('click', prosesKurangiPoin);
+    }catch(err){
+      msgEl.innerHTML = '<div class="msg error">'+escapeHtml(err.message)+'</div>';
+    }
+  }
+
+  async function prosesKurangiPoin(){
+    const jumlah = Number(document.getElementById('jumlahKurang').value);
+    const keterangan = document.getElementById('keteranganKurang').value.trim();
+    const msgEl = document.getElementById('kurangiMsg');
+    if(!jumlah || jumlah <= 0){
+      msgEl.innerHTML = '<div class="msg error">Masukkan jumlah poin yang valid.</div>';
+      return;
+    }
+    msgEl.innerHTML = '<div class="msg info">Menyimpan ke spreadsheet…</div>';
+    try{
+      const result = await apiPost({
+        action: 'kurangiPoin',
+        nis: currentGuruStudent.nis,
+        jumlah, keterangan, pin: guruPin
+      });
+      if(result.error){
+        msgEl.innerHTML = '<div class="msg error">'+escapeHtml(result.error)+'</div>';
+        return;
+      }
+      msgEl.innerHTML = '<div class="msg ok">Berhasil. Poin '+escapeHtml(result.nama)+' sekarang: '+result.poin+'.</div>';
+      currentGuruStudent.poin = result.poin;
+      // refresh kartu di atas dengan poin terbaru
+      const hasilEl = document.getElementById('guruHasil');
+      const cardHtml = renderKartuSiswa(currentGuruStudent);
+      hasilEl.querySelector('.id-card').outerHTML = cardHtml;
+    }catch(err){
+      msgEl.innerHTML = '<div class="msg error">'+escapeHtml(err.message)+'</div>';
+    }
+  }
+
+  // ---------- TAB KELOLA BARCODE ----------
+  document.getElementById('btnAmbilSiswa').addEventListener('click', async ()=>{
+    const msgEl = document.getElementById('kelolaMsg');
+    msgEl.innerHTML = '<div class="msg info">Mengambil daftar siswa…</div>';
+    try{
+      const data = await apiGet({ action:'getAllSiswa' });
+      if(data.error){
+        msgEl.innerHTML = '<div class="msg error">'+escapeHtml(data.error)+'</div>';
+        return;
+      }
+      msgEl.innerHTML = '<div class="msg ok">Ditemukan '+data.list.length+' siswa.</div>';
+      buatGridBarcode(data.list);
+    }catch(err){
+      msgEl.innerHTML = '<div class="msg error">'+escapeHtml(err.message)+'</div>';
+    }
+  });
+  document.getElementById('btnBuatSatu').addEventListener('click', ()=>{
+    const nis = document.getElementById('nisManualBuat').value.trim();
+    const nama = document.getElementById('namaManualBuat').value.trim() || '(tanpa nama)';
+    if(!nis) return;
+    buatGridBarcode([{ nis, nama }]);
+  });
+
+  function buatGridBarcode(list){
+    const printCard = document.getElementById('kelolaPrintCard');
+    const grid = document.getElementById('qrGrid');
+    grid.innerHTML = '';
+    printCard.classList.remove('hidden');
+    list.forEach(s=>{
+      const item = document.createElement('div');
+      item.className = 'qr-item';
+      const qrBox = document.createElement('div');
+      qrBox.className = 'qrbox';
+      item.appendChild(qrBox);
+      const namaEl = document.createElement('div');
+      namaEl.className = 'nama';
+      namaEl.textContent = s.nama;
+      const nisEl = document.createElement('div');
+      nisEl.className = 'nis';
+      nisEl.textContent = 'NIS: ' + s.nis;
+      item.appendChild(namaEl);
+      item.appendChild(nisEl);
+      grid.appendChild(item);
+      new QRCode(qrBox, { text: String(s.nis), width: 110, height: 110, correctLevel: QRCode.CorrectLevel.M });
+    });
+  }
+  document.getElementById('btnPrint').addEventListener('click', ()=> window.print());
+
+  // ---------- Init ----------
+  (async function init(){
+    await loadConfig();
+    await loadPin();
+    if(guruPin){
+      document.getElementById('guruPinCard').classList.add('hidden');
+      document.getElementById('guruScanCard').classList.remove('hidden');
+    }
+  })();
+
+})();
+</script>
+</body>
+</html>
